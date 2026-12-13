@@ -28,7 +28,13 @@ At the same 28-dimensional bottleneck, the deep convolutional autoencoder gives 
 
 MNIST uses a stratified 50,000-image subsample of its official 60,000-image training set. CIFAR-10 uses its official split; RGB is converted to grayscale and resized from 32 x 32 with antialiased bilinear interpolation. Both official test sets are preserved for scoring. Labels are not used in representation fitting, only stratified sampling and classifier training.
 
-The 96.43% reduction in the number of features is not a claim about stored bytes or deployed compression, since model parameters, numeric precision and metadata also matter.
+The dimensionality reduction is
+
+$
+\frac{784-28}{784}\times100\% = 96.43\%,\qquad \frac{784}{28}=28.
+$
+
+This reduction in the number of features is not a claim about stored bytes or deployed compression, since model parameters, numeric precision and metadata also matter.
 
 ## 1. Methods and model design
 
@@ -36,15 +42,75 @@ The 96.43% reduction in the number of features is not a claim about stored bytes
 
 ### Task 1 - Principal component analysis
 
-PCA centers training vectors by their mean and uses the top 28 orthonormal principal directions from full SVD, without whitening. A code is z = (x - mean) W, and reconstruction is z W^T + mean. PCA minimizes squared reconstruction error for a linear rank-constrained training projection before clipping. Retained training variance: MNIST 71.63%; CIFAR-10 85.15%. Test reconstructions are clipped to [0,1] for the primary metric; raw PSNR is also retained.
+PCA centers training vectors by their mean and uses the top 28 orthonormal principal directions from full SVD, without whitening. For the training matrix $X$ with $N=50{,}000$ rows, define the mean, centered matrix and sample covariance:
+
+$
+\mu=\frac{1}{N}\sum_{i=1}^{N}x_i,\qquad X_c=X-\mathbf{1}\mu^\top,\qquad
+\Sigma=\frac{X_c^\top X_c}{N-1}.
+$
+
+The principal directions satisfy
+
+$
+\Sigma v_j=\lambda_j v_j,\qquad
+\lambda_1\geq\lambda_2\geq\cdots\geq\lambda_{784}.
+$
+
+Equivalently, full SVD gives $X_c=USV^\top$ and $\lambda_j=s_j^2/(N-1)$. With column-vector convention, set $W=[v_1,\ldots,v_{28}]\in\mathbb{R}^{784\times28}$, so $W^\top W=I_{28}$.
+
+$
+z=W^\top(x-\mu),\qquad \hat{x}=Wz+\mu.
+$
+
+The retained training variance is
+
+$
+R_{28}=\frac{\sum_{j=1}^{28}\lambda_j}{\sum_{j=1}^{784}\lambda_j}.
+$
+ PCA minimizes squared reconstruction error for a linear rank-constrained training projection before clipping. Retained training variance: MNIST 71.63%; CIFAR-10 85.15%. Test reconstructions are clipped to [0,1] for the primary metric; raw PSNR is also retained.
 
 ### Task 2 - Single-layer autoencoder
 
-The undercomplete dense model maps 784 -> 28 -> 784 with sigmoid activations at both bottleneck and output. The encoder and decoder weights are untied. It minimizes mean squared error (MSE) with Adam. Its 44,716 parameters follow from 784*28+28 plus 28*784+784. Nonlinearity can improve reconstruction over a linear subspace, but sigmoid saturation and limited depth can restrict optimization and expressiveness.
+The undercomplete dense model maps 784 -> 28 -> 784 with sigmoid activations at both bottleneck and output. The encoder and decoder weights are untied. It minimizes mean squared error (MSE) with Adam. For the sigmoid activation, encoder and decoder:
+
+$
+\sigma(a)=\frac{1}{1+\exp(-a)},\qquad
+z=\sigma(W_e x+b_e),\qquad
+\hat{x}=\sigma(W_d z+b_d).
+$
+
+Here $W_e\in\mathbb{R}^{28\times784}$ and $W_d\in\mathbb{R}^{784\times28}$. Its trainable parameter count is
+
+$
+(784\times28+28)+(28\times784+784)=44{,}716.
+$
+ Nonlinearity can improve reconstruction over a linear subspace, but sigmoid saturation and limited depth can restrict optimization and expressiveness.
 
 ### Task 3 - Deep convolutional autoencoder
 
-Six 3 x 3 encoder convolutions (32,32,64,64,128,128 channels), batch normalization and ReLU reduce spatial resolution 28 -> 14 -> 7. The 7 x 7 x 128 tensor is flattened into a linear Dense(28) code. The decoder projects the code back to 7 x 7 x 128, uses convolution and two stride-2 transposed convolutions, and finishes with a sigmoid image output. No skip connection bypasses the code. Model weights total 951,389 (937,309 trainable; 14,080 nontrainable); optimizer state is excluded.
+Six 3 x 3 encoder convolutions (32,32,64,64,128,128 channels), batch normalization and ReLU reduce spatial resolution 28 -> 14 -> 7. The 7 x 7 x 128 tensor is flattened into a linear Dense(28) code. The decoder projects the code back to 7 x 7 x 128, uses convolution and two stride-2 transposed convolutions, and finishes with a sigmoid image output. No skip connection bypasses the code. For a convolutional block, using the cross-correlation convention of deep learning libraries,
+
+$
+a_{i,j,k}=b_k+\sum_{u,v,c}K_{u,v,c,k}\,X_{si+u-p,sj+v-p,c},
+\qquad h_{i,j,k}=\operatorname{ReLU}(\operatorname{BN}(a_{i,j,k})).
+$
+
+Here $s$ is stride, $p$ denotes padding offset, and convolutional biases are omitted in the batch-normalized blocks in the actual implementation. The encoder and decoder satisfy
+
+$
+z=f_\theta(x)\in\mathbb{R}^{28},\qquad
+\hat{x}=g_\phi(z)\in[0,1]^{28\times28\times1}.
+$
+
+Both autoencoders minimize the mean squared reconstruction loss on their fitting subset:
+
+$
+\mathcal{L}(\theta,\phi)=\frac{1}{N_{\mathrm{fit}}}
+\sum_{i=1}^{N_{\mathrm{fit}}}\frac{1}{784}
+\sum_{j=1}^{784}(x_{ij}-\hat{x}_{ij})^2.
+$
+
+Model weights total 951,389 (937,309 trainable; 14,080 nontrainable); optimizer state is excluded.
 
 | Hyperparameter | Shallow AE | Deep conv AE |
 | --- | --- | --- |
@@ -63,9 +129,48 @@ PCA fits on all 50,000 training images. Each AE optimizes on 45,000 and uses 5,0
 
 ### Reconstruction and classification metrics
 
-For image i, MSE_i = sum_j (x_ij - xhat_ij)^2 / 784; PSNR_i = 10 log10(1/MSE_i), since peak intensity is 1. Average the 10,000 individual PSNR values; do not substitute the PSNR of pooled MSE. Higher PSNR means lower geometric-mean pixel error. All six runs have zero exact (infinite-PSNR) reconstructions.
+For each test image $i$, the mean squared error and peak signal-to-noise ratio are
 
-A fixed multinomial logistic regression probe uses StandardScaler inside each fold, L2 regularization C=1, LBFGS and up to 2,000 iterations. Test-feature CV uses five stratified shuffled folds (8,000 fit / 2,000 score per fold) of frozen test codes. Held-out accuracy fits the probe on 50,000 encoded training images, evaluates the 10,000 official test images, and is the separate out-of-sample classifier metric. Training-feature CV is supplementary and conditional on the pretrained encoder.
+$
+\operatorname{MSE}_i=\frac{1}{784}\sum_{j=1}^{784}(x_{ij}-\hat{x}_{ij})^2,
+$
+
+$
+\operatorname{PSNR}_i=10\log_{10}\left(\frac{1}{\operatorname{MSE}_i}\right),
+$
+
+since peak intensity is 1. The requested mean is
+
+$
+\overline{\operatorname{PSNR}}=\frac{1}{10{,}000}\sum_{i=1}^{10{,}000}\operatorname{PSNR}_i.
+$
+
+This is not the PSNR of pooled MSE:
+
+$
+\operatorname{MSE}_{\mathrm{pooled}}=\frac{1}{10{,}000}\sum_{i=1}^{10{,}000}\operatorname{MSE}_i.
+$
+ Higher PSNR means lower geometric-mean pixel error. All six runs have zero exact (infinite-PSNR) reconstructions.
+
+A fixed multinomial logistic regression probe uses StandardScaler inside each fold, L2 regularization ($C=1$), LBFGS and up to 2,000 iterations. With standardized code $\tilde z$ the predicted probabilities and class are
+
+$
+\tilde z_j=\frac{z_j-m_j}{s_j},\qquad
+p(y=k\mid \tilde z)=\frac{\exp(w_k^\top\tilde z+b_k)}{\sum_{\ell=1}^{10}\exp(w_\ell^\top\tilde z+b_\ell)},
+$
+
+$
+\hat{y}=\operatorname*{arg\,max}_{k\in\{1,\ldots,10\}}p(y=k\mid\tilde z).
+$
+
+The scaler mean $m_j$ and standard deviation $s_j$ are estimated only on the classifier fitting subset (constant features use unit scale). For fold $f$, accuracy is $A_f=n_{\mathrm{correct},f}/n_f$. The reported mean and population standard deviation are
+
+$
+\bar A=\frac{1}{5}\sum_{f=1}^{5} A_f,\qquad
+\sigma_A=\sqrt{\frac{1}{5}\sum_{f=1}^{5}(A_f-\bar A)^2}.
+$
+
+The tables express $\bar A$ as a percentage and $\sigma_A$ in percentage points. Test-feature CV uses five stratified shuffled folds (8,000 fit / 2,000 score per fold) of frozen test codes. Held-out accuracy fits the probe on 50,000 encoded training images, evaluates the 10,000 official test images, and is the separate out-of-sample classifier metric. Training-feature CV is supplementary and conditional on the pretrained encoder.
 
 | Dataset / model | PSNR dB | Test MSE | CV mean % | SD pp | Held-out % |
 | --- | --- | --- | --- | --- | --- |
@@ -87,7 +192,7 @@ A fixed multinomial logistic regression probe uses StandardScaler inside each fo
 | CIFAR-10 / shallow | 29.30 | 27.30 | 30.05 | 29.00 | 28.85 |
 | CIFAR-10 / deep | 30.25 | 27.95 | 30.00 | 29.15 | 28.55 |
 
-SD is the population standard deviation of the five fold scores (ddof=0), in percentage points, not a confidence interval or a measure of variability across independently trained encoders. The review recomputed all six mean PSNR values from 60,000 individual records and all six CV means and SDs from 30 fold scores; they match the summary CSVs.
+SD is the population standard deviation of the five fold scores (ddof=0), in percentage points, not a confidence interval or a measure of variability across independently trained encoders. The earlier report records a reconciliation of all six mean PSNR values from 60,000 individual records and all six CV means and SDs from 30 fold scores. The current revision cross-checks the summary metrics against the committed CSVs and the Task 2 and Task 3 fold tables; no models were retrained.
 
 ## 3. MNIST reconstruction samples
 
@@ -161,7 +266,7 @@ For a low-cost linear baseline, PCA is attractive. For MNIST fidelity under the 
 
 ### Task 2 review
 
-Architecture, MSE training, preprocessing, latent-shape checks, per-image PSNR, and scaler-inside-CV pipeline are consistent with the current project protocol. Eight code cells have stored execution counts and no error outputs. The main concern is tuning provenance: the markdown describes changing batch size, learning rate and epochs after an earlier PSNR below PCA. Confirm whether that comparison used validation images only. If official test data influenced tuning, the held-out metric is optimistic; rerun with a locked validation-only protocol. Export epoch histories and MNIST training indices for exact auditability.
+Architecture, MSE training, preprocessing, latent-shape checks, per-image PSNR, and scaler-inside-CV pipeline are consistent with the current project protocol. Eight code cells have stored execution counts and no error outputs. The main concern is tuning provenance: the markdown describes changing batch size, learning rate and epochs after an earlier PSNR below PCA. Confirm whether that comparison used validation images only. If official test data influenced tuning, the held-out metric is at risk of optimistic bias; rerun with a locked validation-only protocol. Export epoch histories and MNIST training indices for exact auditability.
 
 ### Task 3 review
 
@@ -173,7 +278,7 @@ All three branches commit the identical test_sample_indices.npy blob. Tasks 1 an
 
 PCA clipping improves MNIST mean PSNR from 17.628 to 18.069 dB; 34.50% of raw MNIST PCA pixel predictions and 1.32% of CIFAR predictions fall outside [0,1]. Both AEs have bounded sigmoid outputs. Clipping is a fair image-range convention but changes the raw linear reconstruction metric. Report both to avoid hiding that distinction.
 
-The six per-image files each contain 10,000 unique finite records. The test-fold scores reconcile with summaries. No new training or independent reproduction of model weights was performed. Repeat multiple encoder seeds, use matched compute budgets, report paired image-level errors and classifier predictions, and consider a controlled latent-size/color ablation before claiming causal superiority. Training-feature CV is not end-to-end CV because the encoder was fitted before folds.
+The earlier review reports that the six per-image files each contain 10,000 unique finite records. The current revision does not independently repeat that per-image audit. No new training or independent reproduction of model weights was performed. Repeat multiple encoder seeds, use matched compute budgets, report paired image-level errors and classifier predictions, and consider a controlled latent-size/color ablation before claiming causal superiority. Training-feature CV is not end-to-end CV because the encoder was fitted before folds.
 
 ## 7. Conclusion and evidence register
 
@@ -190,7 +295,7 @@ The experiments show that nonlinear convolutional representations can substantia
 | Compare Tasks 1-3 | Methods, common protocol, quantitative tables |
 | Observations | Dataset-specific interpretation and trade-offs |
 | Sample images from Tasks 1-3 | Six original reconstruction grids in Sections 3-4 |
-| PDF report | Task_4_Comparative_Report.pdf |
+| PDF report | Existing Task_4_Comparative_Report.pdf; regenerate from this revised Markdown before submission |
 | Three notebooks submitted separately | Source branches below; group submission still pending |
 
 ### Repository provenance
@@ -210,6 +315,10 @@ Goodfellow, I., Bengio, Y., and Courville, A. (2016). Deep Learning. MIT Press, 
 Keras dataset documentation: keras.io/api/datasets/mnist/ and keras.io/api/datasets/cifar10/. Scikit-learn PCA and LogisticRegression documentation: scikit-learn.org/stable/.
 
 Course: BITS Pilani AIMLCZG533, Assignment 1. Task 4 wording and submission requirement were recovered from the group's earlier supplied instructions; the original professor document was not independently reopened during this review. Confirm any additional formatting or rubric constraints before final submission.
+
+### Revision note
+
+Mathematical expressions have been converted to GitHub-compatible LaTeX display and inline math. The recorded results and original reconstruction figure links are preserved. The existing PDF is from the previous revision and has not been regenerated. This revision is a static review of notebook code and committed results, not a fresh training run.
 
 ## Source links
 
