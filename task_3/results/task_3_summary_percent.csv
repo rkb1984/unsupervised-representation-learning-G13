@@ -1,0 +1,3 @@
+dataset,mean_psnr_db,test_cv_accuracy_pct,test_cv_std_pp,heldout_accuracy_pct,epochs_trained,total_parameters
+MNIST,25.95046000787855,90.99000000000001,0.7317103251970682,90.88000000000001,74,951389
+CIFAR-10,22.085884900068812,29.18,0.8634813257969153,29.86,41,951389
