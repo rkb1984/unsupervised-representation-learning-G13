@@ -30,9 +30,9 @@ MNIST uses a stratified 50,000-image subsample of its official 60,000-image trai
 
 The dimensionality reduction is
 
-$
+$$
 \frac{784-28}{784}\times100\% = 96.43\%,\qquad \frac{784}{28}=28.
-$
+$$
 
 This reduction in the number of features is not a claim about stored bytes or deployed compression, since model parameters, numeric precision and metadata also matter.
 
@@ -44,71 +44,73 @@ This reduction in the number of features is not a claim about stored bytes or de
 
 PCA centers training vectors by their mean and uses the top 28 orthonormal principal directions from full SVD, without whitening. For the training matrix $X$ with $N=50{,}000$ rows, define the mean, centered matrix and sample covariance:
 
-$
+$$
 \mu=\frac{1}{N}\sum_{i=1}^{N}x_i,\qquad X_c=X-\mathbf{1}\mu^\top,\qquad
 \Sigma=\frac{X_c^\top X_c}{N-1}.
-$
+$$
 
 The principal directions satisfy
 
-$
+$$
 \Sigma v_j=\lambda_j v_j,\qquad
 \lambda_1\geq\lambda_2\geq\cdots\geq\lambda_{784}.
-$
+$$
 
 Equivalently, full SVD gives $X_c=USV^\top$ and $\lambda_j=s_j^2/(N-1)$. With column-vector convention, set $W=[v_1,\ldots,v_{28}]\in\mathbb{R}^{784\times28}$, so $W^\top W=I_{28}$.
 
-$
+$$
 z=W^\top(x-\mu),\qquad \hat{x}=Wz+\mu.
-$
+$$
 
 The retained training variance is
 
-$
+$$
 R_{28}=\frac{\sum_{j=1}^{28}\lambda_j}{\sum_{j=1}^{784}\lambda_j}.
-$
- PCA minimizes squared reconstruction error for a linear rank-constrained training projection before clipping. Retained training variance: MNIST 71.63%; CIFAR-10 85.15%. Test reconstructions are clipped to [0,1] for the primary metric; raw PSNR is also retained.
+$$
+
+PCA minimizes squared reconstruction error for a linear rank-constrained training projection before clipping. Retained training variance: MNIST 71.63%; CIFAR-10 85.15%. Test reconstructions are clipped to [0,1] for the primary metric; raw PSNR is also retained.
 
 ### Task 2 - Single-layer autoencoder
 
 The undercomplete dense model maps 784 -> 28 -> 784 with sigmoid activations at both bottleneck and output. The encoder and decoder weights are untied. It minimizes mean squared error (MSE) with Adam. For the sigmoid activation, encoder and decoder:
 
-$
+$$
 \sigma(a)=\frac{1}{1+\exp(-a)},\qquad
 z=\sigma(W_e x+b_e),\qquad
 \hat{x}=\sigma(W_d z+b_d).
-$
+$$
 
 Here $W_e\in\mathbb{R}^{28\times784}$ and $W_d\in\mathbb{R}^{784\times28}$. Its trainable parameter count is
 
-$
+$$
 (784\times28+28)+(28\times784+784)=44{,}716.
-$
- Nonlinearity can improve reconstruction over a linear subspace, but sigmoid saturation and limited depth can restrict optimization and expressiveness.
+$$
+
+Nonlinearity can improve reconstruction over a linear subspace, but sigmoid saturation and limited depth can restrict optimization and expressiveness.
 
 ### Task 3 - Deep convolutional autoencoder
 
 Six 3 x 3 encoder convolutions (32,32,64,64,128,128 channels), batch normalization and ReLU reduce spatial resolution 28 -> 14 -> 7. The 7 x 7 x 128 tensor is flattened into a linear Dense(28) code. The decoder projects the code back to 7 x 7 x 128, uses convolution and two stride-2 transposed convolutions, and finishes with a sigmoid image output. No skip connection bypasses the code. For a convolutional block, using the cross-correlation convention of deep learning libraries,
 
-$
+$$
 a_{i,j,k}=b_k+\sum_{u,v,c}K_{u,v,c,k}\,X_{si+u-p,sj+v-p,c},
 \qquad h_{i,j,k}=\operatorname{ReLU}(\operatorname{BN}(a_{i,j,k})).
-$
+$$
 
 Here $s$ is stride, $p$ denotes padding offset, and convolutional biases are omitted in the batch-normalized blocks in the actual implementation. The encoder and decoder satisfy
 
-$
+$$
 z=f_\theta(x)\in\mathbb{R}^{28},\qquad
 \hat{x}=g_\phi(z)\in[0,1]^{28\times28\times1}.
-$
+$$
 
 Both autoencoders minimize the mean squared reconstruction loss on their fitting subset:
 
-$
+$$
 \mathcal{L}(\theta,\phi)=\frac{1}{N_{\mathrm{fit}}}
 \sum_{i=1}^{N_{\mathrm{fit}}}\frac{1}{784}
 \sum_{j=1}^{784}(x_{ij}-\hat{x}_{ij})^2.
-$
+$$
 
 Model weights total 951,389 (937,309 trainable; 14,080 nontrainable); optimizer state is excluded.
 
@@ -131,44 +133,45 @@ PCA fits on all 50,000 training images. Each AE optimizes on 45,000 and uses 5,0
 
 For each test image $i$, the mean squared error and peak signal-to-noise ratio are
 
-$
+$$
 \operatorname{MSE}_i=\frac{1}{784}\sum_{j=1}^{784}(x_{ij}-\hat{x}_{ij})^2,
-$
+$$
 
-$
+$$
 \operatorname{PSNR}_i=10\log_{10}\left(\frac{1}{\operatorname{MSE}_i}\right),
-$
+$$
 
 since peak intensity is 1. The requested mean is
 
-$
+$$
 \overline{\operatorname{PSNR}}=\frac{1}{10{,}000}\sum_{i=1}^{10{,}000}\operatorname{PSNR}_i.
-$
+$$
 
 This is not the PSNR of pooled MSE:
 
-$
+$$
 \operatorname{MSE}_{\mathrm{pooled}}=\frac{1}{10{,}000}\sum_{i=1}^{10{,}000}\operatorname{MSE}_i.
-$
- Higher PSNR means lower geometric-mean pixel error. All six runs have zero exact (infinite-PSNR) reconstructions.
+$$
+
+Higher PSNR means lower geometric-mean pixel error. All six runs have zero exact (infinite-PSNR) reconstructions.
 
 A fixed multinomial logistic regression probe uses StandardScaler inside each fold, L2 regularization ($C=1$), LBFGS and up to 2,000 iterations. With standardized code $\tilde z$ the predicted probabilities and class are
 
-$
+$$
 \tilde z_j=\frac{z_j-m_j}{s_j},\qquad
 p(y=k\mid \tilde z)=\frac{\exp(w_k^\top\tilde z+b_k)}{\sum_{\ell=1}^{10}\exp(w_\ell^\top\tilde z+b_\ell)},
-$
+$$
 
-$
+$$
 \hat{y}=\operatorname*{arg\,max}_{k\in\{1,\ldots,10\}}p(y=k\mid\tilde z).
-$
+$$
 
 The scaler mean $m_j$ and standard deviation $s_j$ are estimated only on the classifier fitting subset (constant features use unit scale). For fold $f$, accuracy is $A_f=n_{\mathrm{correct},f}/n_f$. The reported mean and population standard deviation are
 
-$
+$$
 \bar A=\frac{1}{5}\sum_{f=1}^{5} A_f,\qquad
 \sigma_A=\sqrt{\frac{1}{5}\sum_{f=1}^{5}(A_f-\bar A)^2}.
-$
+$$
 
 The tables express $\bar A$ as a percentage and $\sigma_A$ in percentage points. Test-feature CV uses five stratified shuffled folds (8,000 fit / 2,000 score per fold) of frozen test codes. Held-out accuracy fits the probe on 50,000 encoded training images, evaluates the 10,000 official test images, and is the separate out-of-sample classifier metric. Training-feature CV is supplementary and conditional on the pretrained encoder.
 
