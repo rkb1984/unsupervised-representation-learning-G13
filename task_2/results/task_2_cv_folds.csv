@@ -1,0 +1,11 @@
+dataset,model,fold,train_cv_accuracy,test_cv_accuracy
+MNIST,AE-1layer,1,0.8904,0.899
+MNIST,AE-1layer,2,0.8888,0.8905
+MNIST,AE-1layer,3,0.8854,0.8765
+MNIST,AE-1layer,4,0.8819,0.8845
+MNIST,AE-1layer,5,0.8818,0.894
+CIFAR-10,AE-1layer,1,0.2973,0.293
+CIFAR-10,AE-1layer,2,0.2996,0.273
+CIFAR-10,AE-1layer,3,0.2972,0.3005
+CIFAR-10,AE-1layer,4,0.2917,0.29
+CIFAR-10,AE-1layer,5,0.2959,0.2885
