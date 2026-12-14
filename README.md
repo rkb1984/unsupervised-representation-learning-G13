@@ -91,10 +91,10 @@ Latent dimension 28 for every method. PSNR is the mean of per-image PSNR over al
 |---|---|---:|---:|---:|
 | MNIST | PCA | 18.07 | 89.38% | 89.42% |
 | MNIST | Single-layer AE | 20.21 | 88.89% | 89.41% |
-| MNIST | Deep conv AE | 25.95 | 90.99% | 90.88% |
+| MNIST | Deep conv AE | 26.57 | 90.85% | 91.13% |
 | CIFAR-10 | PCA | 21.80 | 29.02% | 29.74% |
 | CIFAR-10 | Single-layer AE | 21.55 | 28.90% | 29.77% |
-| CIFAR-10 | Deep conv AE | 22.09 | 29.18% | 29.86% |
+| CIFAR-10 | Deep conv AE | 22.47 | 29.89% | 30.36% |
 
 See `task_4/` for the full comparison.
 

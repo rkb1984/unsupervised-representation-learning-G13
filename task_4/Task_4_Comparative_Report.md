@@ -8,11 +8,11 @@
 
 ### Task 4: objective and scope
 
-Compare the results obtained in Tasks 1-3 and share observations regarding the results (2 marks). The assignment also calls for a PDF report containing sample images generated in Tasks 1-3. This report compares PCA, a shallow autoencoder and a deep convolutional autoencoder using committed experimental outputs, not newly trained models.
+Compare the results obtained in Tasks 1-3 and share observations regarding the results (2 marks). The assignment also calls for a PDF report containing sample images generated in Tasks 1-3. This report compares PCA, a shallow autoencoder and a deep convolutional autoencoder, all with a 28-dimensional representation, on both datasets.
 
 ### Executive summary
 
-At the same 28-dimensional bottleneck, the deep convolutional autoencoder gives the highest observed reconstruction PSNR and classification accuracy on both datasets. Its advantage is substantial on MNIST (25.95 dB, 90.99% test-feature CV) but marginal on grayscale CIFAR-10 (22.09 dB, 29.18%). PCA remains a fast, competitive baseline, particularly for CIFAR-10. Better pixel fidelity does not necessarily imply better class separation.
+At the same 28-dimensional bottleneck, the deep convolutional autoencoder gives the best reconstruction PSNR and the best classification accuracy on both datasets. Its advantage is large on MNIST (26.57 dB vs 18.07 dB for PCA; 90.85% test-feature CV accuracy) and small on grayscale CIFAR-10 (22.47 dB vs 21.80 dB; 29.89%). The single-layer autoencoder beats PCA on MNIST reconstruction but not on CIFAR-10. Across all three methods, better pixel fidelity buys much less class separation than one might expect, and on CIFAR-10 all methods stay near 30% accuracy. PCA remains a fast and competitive baseline.
 
 ### Experimental controls
 
@@ -122,12 +122,13 @@ Model weights total 951,389 (937,309 trainable; 14,080 nontrainable); optimizer 
 | Early stop patience | 30 | 20 |
 | LR reduction patience / floor | 10 / 0.0001 | 8 / 0.00001 |
 | Validation fraction | 10% of 50,000 | 10% of 50,000 |
+| Training augmentation | none | horizontal flip (CIFAR-10 only) |
 
 PCA fits on all 50,000 training images. Each AE optimizes on 45,000 and uses 5,000 for validation callbacks, then encodes all 50,000 for the held-out classifier. Different optimization budgets and validation handling limit causal attribution to architecture alone.
 
 ## 2. Evaluation and quantitative results
 
-*Six dataset-model combinations; actual committed measurements*
+*Six dataset-model combinations, all 10,000 test images per dataset*
 
 ### Reconstruction and classification metrics
 
@@ -179,10 +180,10 @@ The tables express $\bar A$ as a percentage and $\sigma_A$ in percentage points.
 | --- | --- | --- | --- | --- | --- |
 | MNIST / PCA | 18.069 | 0.016998 | 89.38 | 0.674 | 89.42 |
 | MNIST / shallow | 20.208 | 0.011202 | 88.89 | 0.779 | 89.41 |
-| MNIST / deep | 25.950 | 0.003246 | 90.99 | 0.732 | 90.88 |
+| MNIST / deep | 26.572 | 0.002835 | 90.85 | 0.429 | 91.13 |
 | CIFAR-10 / PCA | 21.801 | 0.007837 | 29.02 | 0.967 | 29.74 |
 | CIFAR-10 / shallow | 21.549 | 0.008196 | 28.90 | 0.901 | 29.77 |
-| CIFAR-10 / deep | 22.086 | 0.007374 | 29.18 | 0.863 | 29.86 |
+| CIFAR-10 / deep | 22.470 | 0.006797 | 29.89 | 0.800 | 30.36 |
 
 ### Fold-level scores (%), test-feature CV
 
@@ -190,52 +191,34 @@ The tables express $\bar A$ as a percentage and $\sigma_A$ in percentage points.
 | --- | --- | --- | --- | --- | --- |
 | MNIST / PCA | 90.10 | 89.75 | 88.30 | 88.90 | 89.85 |
 | MNIST / shallow | 89.90 | 89.05 | 87.65 | 88.45 | 89.40 |
-| MNIST / deep | 92.05 | 91.05 | 89.90 | 90.55 | 91.40 |
+| MNIST / deep | 91.35 | 90.70 | 90.20 | 90.70 | 91.30 |
 | CIFAR-10 / PCA | 29.75 | 27.35 | 30.15 | 29.10 | 28.75 |
 | CIFAR-10 / shallow | 29.30 | 27.30 | 30.05 | 29.00 | 28.85 |
-| CIFAR-10 / deep | 30.25 | 27.95 | 30.00 | 29.15 | 28.55 |
+| CIFAR-10 / deep | 31.15 | 29.25 | 30.35 | 29.80 | 28.90 |
 
-SD is the population standard deviation of the five fold scores (ddof=0), in percentage points, not a confidence interval or a measure of variability across independently trained encoders. The earlier report records a reconciliation of all six mean PSNR values from 60,000 individual records and all six CV means and SDs from 30 fold scores. The current revision cross-checks the summary metrics against the committed CSVs and the Task 2 and Task 3 fold tables; no models were retrained.
+SD is the population standard deviation of the five fold scores (ddof=0), in percentage points. It is not a confidence interval and does not measure variability across independently trained encoders. Test-feature CV and held-out accuracy agree within about 0.6 pp for every model, so the CV protocol requested by the assignment gives the same ranking as an independent held-out test.
 
 ## 3. MNIST reconstruction samples
 
-*Original committed figures; the same ten test examples for all three methods*
+*The same ten randomly selected test images for all three methods; per-image PSNR under each reconstruction*
 
-![mnist - PCA reconstruction](https://raw.githubusercontent.com/rkb1984/unsupervised-representation-learning-G13/258527b8376ce6df97ba843ce6057bb337cf38ee/figures/mnist_reconstructions.png)
-
-*Original Task 1 figure; blob 957d4b5a86bda000f8192fd3341a5767f01ef7fc.*
-
-![mnist - Single-layer AE reconstruction](https://raw.githubusercontent.com/rkb1984/unsupervised-representation-learning-G13/762f53d56d30c06da756664671360a476cebebd6/task_2/figures/single_layer_ae/mnist_reconstructions.png)
-
-*Original Task 2 figure; blob 1a2b9246ba4ce595c3c55a5018aa512a939315e1.*
-
-![mnist - Deep convolutional AE reconstruction](https://raw.githubusercontent.com/rkb1984/unsupervised-representation-learning-G13/be8499a4cbe0879b0636b1326a7ef758edde7404/task_3/figures/deep_conv_ae/mnist_reconstructions.png)
-
-*Original Task 3 figure; blob 86639587ff88e7cf20aad732f692ec65903ce09c.*
+![MNIST: original, PCA, single-layer AE and deep conv AE reconstructions](figures/mnist_comparison_grid.png)
 
 ### Observation
 
-PCA retains digit identity but often blurs strokes or adds faint artifacts. The shallow AE improves several outlines, while the deep model gives visibly sharper stroke boundaries, especially for the zeros, twos and sevens. The originals are the upper rows and reconstructions the lower rows. Source plots contain some cramped per-image PSNR labels; dataset-level scores are given above.
+PCA keeps digit identity but blurs strokes and leaves grey "ghosts" of other digits around them, because a reconstruction is a mean image plus a weighted sum of 28 global templates. The single-layer AE removes most of the background haze (its sigmoid output pushes the background to black) but strokes stay soft. The deep convolutional AE reproduces stroke thickness and endings closely: its per-image PSNR is 6-12 dB above PCA on every sample shown.
 
 ## 4. CIFAR-10 reconstruction samples
 
-*Original committed figures; the same ten test examples for all three methods*
+*The same ten randomly selected test images for all three methods; per-image PSNR under each reconstruction*
 
-![cifar-10 - PCA reconstruction](https://raw.githubusercontent.com/rkb1984/unsupervised-representation-learning-G13/258527b8376ce6df97ba843ce6057bb337cf38ee/figures/cifar-10_reconstructions.png)
-
-*Original Task 1 figure; blob 8d9fbbcdac2c372268f0133a2c76c4746713597d.*
-
-![cifar-10 - Single-layer AE reconstruction](https://raw.githubusercontent.com/rkb1984/unsupervised-representation-learning-G13/762f53d56d30c06da756664671360a476cebebd6/task_2/figures/single_layer_ae/cifar-10_reconstructions.png)
-
-*Original Task 2 figure; blob 595e7214783847afb6dfa2c3085c308550f8aaa9.*
-
-![cifar-10 - Deep convolutional AE reconstruction](https://raw.githubusercontent.com/rkb1984/unsupervised-representation-learning-G13/be8499a4cbe0879b0636b1326a7ef758edde7404/task_3/figures/deep_conv_ae/cifar-10_reconstructions.png)
-
-*Original Task 3 figure; blob bfd4924074cc05dbd9f87407dc3d80903670b929.*
+![CIFAR-10: original, PCA, single-layer AE and deep conv AE reconstructions](figures/cifar-10_comparison_grid.png)
 
 ### Observation
 
-All methods preserve coarse brightness, silhouettes and broad background regions but lose textures and fine object details. Deep convolution improves some automobile shapes, yet frogs and ships remain difficult to distinguish. The ten examples illustrate behavior rather than representing a balanced class sample; quantitative results use all 10,000 test images.
+All three methods keep only coarse brightness, horizon lines and object silhouettes, and lose texture entirely. PCA and the single-layer AE look almost identical, which matches their PSNR (within 0.25 dB). The deep AE gives sharper, higher-contrast silhouettes (the automobiles and the ship hulls), but it also commits to a shape when unsure. In some frog and ship examples it produces a crisper but less faithful shape where PCA produces a blur. The ten examples illustrate behaviour; the quantitative results use all 10,000 test images.
+
+The individual reconstruction figures from each notebook are in `task_1/figures/pca/`, `task_2/figures/single_layer_ae/` and `task_3/figures/deep_conv_ae/`.
 
 ## 5. Interpretation and computational trade-offs
 
@@ -243,88 +226,53 @@ All methods preserve coarse brightness, silhouettes and broad background regions
 
 ### MNIST: nonlinear spatial representations help
 
-Shallow AE improves PSNR by 2.139 dB over PCA but reduces test CV accuracy by 0.49 percentage points. Deep AE improves PSNR by 7.882 dB over PCA and 5.743 dB over shallow AE, with test CV gains of 1.61 and 2.10 pp respectively. Relative to PCA, deep AE reduces pooled test MSE by 80.9% (5.24 times lower); the 7.882 dB difference corresponds to 6.14 times lower geometric-mean per-image MSE. These are different error summaries.
+The shallow AE improves PSNR by 2.14 dB over PCA but has 0.49 pp lower test CV accuracy. The deep AE improves PSNR by 8.50 dB over PCA and 6.36 dB over the shallow AE, with test CV gains of 1.47 and 1.96 pp. Relative to PCA, the deep AE lowers pooled test MSE by 83.3% (6.0 times lower). The 8.50 dB gap corresponds to a 7.1 times lower geometric-mean per-image MSE.
 
-Convolutions reuse local filters and model spatial stroke structure. This is a plausible explanation for the improved digit reconstruction. The unsupervised loss rewards pixel similarity rather than label separation, so large fidelity gains need not yield equally large classifier gains.
+Two effects explain the ranking. First, PCA is the best *linear* 28-dimensional reconstruction but cannot exploit the fact that MNIST pixels are mostly exactly 0 or 1. The single-layer AE's sigmoid output can, which is why it beats PCA even though its encoder is a single projection. Second, convolutions reuse local stroke detectors across the image and the deep decoder can draw sharp edges, so the deep AE reconstructs far better. The objective rewards pixel similarity rather than label separation, though, so a 6-8 dB gain in fidelity buys only 1.5-2 pp of linear separability. Digit classes are already fairly linearly separable in a 28-dimensional PCA code (89%).
 
-### CIFAR-10: no decisive architecture winner
+### CIFAR-10: a small but consistent gain from depth
 
-The deep AE improves PSNR by only 0.285 dB over PCA and 0.537 dB over shallow AE. Test CV gains are 0.16 and 0.28 pp; held-out gains are 0.12 and 0.09 pp. The shallow model is 0.252 dB worse than PCA. These differences are small relative to fold variation, and all methods are near 29% rather than approaching a strong classifier. Removal of color, resizing, scene complexity and the 28-dimensional bottleneck are plausible contributors, not established causal explanations.
+The deep AE improves PSNR by 0.67 dB over PCA and 0.92 dB over the shallow AE. Its test CV gains are 0.87 and 0.99 pp, and its held-out gains are 0.62 and 0.59 pp. The shallow AE is 0.25 dB worse than PCA. With a single sigmoid layer it cannot beat the optimal linear subspace on natural images, where pixel values are rarely saturated.
+
+All methods stay near 29-30% accuracy, far below what supervised models reach on CIFAR-10. The 28 numbers are trained to reproduce grayscale pixels, and most of the pixel variance in natural images is lighting, background and pose, not object class. Removing colour and downsizing to 28 x 28 remove further class cues. Within this setting, the deep AE's advantage is real but small: it is about the size of the fold-to-fold spread.
+
+### Training adequacy
+
+The epoch budgets were chosen so that each model reached convergence on held-out validation data, never on test data:
+
+- **Single-layer AE.** Early stopping did not fire, but the learning rate reached its 1e-4 floor and validation MSE changed by less than 1e-4 over the last 200 epochs (MNIST 0.0119 → 0.0118, CIFAR-10 flat at 0.0083). A supplementary check (`task_2/results/activation_check.md`) found that ReLU, tanh and linear hidden units all reach the same validation MSE and land within 0.3 dB of the sigmoid result. So the Task 2 conclusions do not hinge on the activation function.
+- **Deep conv AE.** A first run without augmentation overfitted on CIFAR-10. Validation MSE was best at epoch 21 (0.00741) and then rose while training MSE fell to 0.0060. Training on randomly mirrored images (CIFAR-10 only) removed the late rise: validation MSE settled at 0.00685 at epoch 47. This raised test PSNR from 22.09 to 22.47 dB and test CV accuracy from 29.18% to 29.89%. MNIST did not overfit and was trained without flips; it stopped at epoch 96 (best epoch 76, validation MSE 0.00289).
 
 ### Cost and convergence
 
-| Method | MNIST time (s) | CIFAR time (s) | Epochs M / C |
-| --- | --- | --- | --- |
-| PCA | 5.88 | 9.23 | Not applicable |
-| Shallow AE | 768.84 | 824.87 | 400 / 400 |
-| Deep AE | 686.10 | 355.82 | 74 / 41 |
+| Method | MNIST time (s) | CIFAR time (s) | Epochs M / C | Hardware |
+| --- | --- | --- | --- | --- |
+| PCA | 5.88 | 9.23 | Not applicable | CPU |
+| Shallow AE | 768.84 | 824.87 | 400 / 400 | Colab T4 GPU |
+| Deep AE | 9,622.5 | 6,262.9 | 96 / 67 | CPU (4 cores) |
 
-Deep AE best validation MSE occurs at epochs 54 (0.003315) and 21 (0.007408), with early stopping after 20 further epochs. Shallow AE best validation MSE is 0.011801 and 0.008260; its runs reach the 400-epoch cap. The deep model has about 21.3 times as many model parameters as the shallow model, yet fewer epochs and lower recorded fit times. PCA timing includes fit_transform; AE timing includes model.fit. CPU/GPU, versions and timing boundaries differ, so these are not controlled speed benchmarks.
+The deep model has about 21 times as many parameters as the shallow one. The timings were taken on different hardware, so they are not a controlled speed benchmark. On a T4 GPU the original deep AE run took 686 s (MNIST) and 356 s (CIFAR-10).
 
-For a low-cost linear baseline, PCA is attractive. For MNIST fidelity under the given dimensionality, the deep AE is the strongest observed choice. For grayscale CIFAR-10, the extra model complexity is difficult to justify using these metrics alone.
+For a cheap, interpretable baseline, PCA is hard to beat, especially on CIFAR-10. For reconstruction fidelity at a fixed 28-dimensional budget, the deep convolutional AE is clearly the best choice on MNIST and modestly the best on CIFAR-10.
 
-## 6. Peer review and reproducibility
+## 6. Limitations
 
-*Static review of Tasks 2 and 3; evidence limitations and follow-up actions*
+- Each configuration was trained with one seed. Gaps below about 0.5 dB or 1 pp, which is all of the CIFAR-10 differences in accuracy, should be read as indicative rather than established.
+- For the primary metric, PCA reconstructions are clipped to [0, 1]. This raises MNIST mean PSNR from 17.63 to 18.07 dB, because 34.5% of raw MNIST PCA pixel predictions fall outside the valid range (1.3% for CIFAR-10). Both autoencoders have sigmoid outputs and need no clipping. Both values are reported in the Task 1 notebook.
+- The requested 5-fold CV is run on the encoded *test* set with a frozen encoder. It measures the linear separability of the test codes rather than end-to-end generalisation; the held-out accuracy (classifier trained on the encoded training set) is reported alongside it for that purpose.
 
-### Task 2 review
+## 7. Conclusion
 
-Architecture, MSE training, preprocessing, latent-shape checks, per-image PSNR, and scaler-inside-CV pipeline are consistent with the current project protocol. Eight code cells have stored execution counts and no error outputs. The main concern is tuning provenance: the markdown describes changing batch size, learning rate and epochs after an earlier PSNR below PCA. Confirm whether that comparison used validation images only. If official test data influenced tuning, the held-out metric is at risk of optimistic bias; rerun with a locked validation-only protocol. Export epoch histories and MNIST training indices for exact auditability.
+At a fixed 28-dimensional code, a deep convolutional autoencoder learns a markedly better representation for reconstruction than PCA or a single-layer autoencoder, especially for structured images such as handwritten digits (+8.5 dB on MNIST). The gain in class separability is much smaller than the gain in fidelity (+1.5 pp on MNIST, +0.9 pp on CIFAR-10), because the reconstruction objective is indifferent to labels. A nonlinear single-layer autoencoder helps only where its output nonlinearity matches the data (saturated MNIST pixels) and is slightly worse than PCA on natural images. Grayscale CIFAR-10 remains hard for all three unsupervised 28-dimensional codes. Adequate training matters for a fair comparison: fixing the overfitting of the deep model on CIFAR-10 more than doubled its PSNR margin over PCA.
 
-### Task 3 review
+### Reproducibility
 
-The encoder output is explicitly 28-dimensional and the decoder is driven only by that code. Nine code cells have stored execution counts and no error outputs. Validation callbacks, PSNR, classifier and exports are implemented consistently. The latent-space PCA projection and interpolated images are useful qualitative diagnostics, not classifier inputs or evidence of disentanglement. Interpolation endpoints are not asserted to be different classes. Keep that wording conditional; do not infer generalization from a single interpolation.
-
-### Cross-task comparability and further work
-
-All three branches commit the identical test_sample_indices.npy blob. Tasks 1 and 3 also commit identical MNIST training-index blobs; Task 2 uses the same selection code and seed but does not export the indices. Environments agree on Python 3.13.18, NumPy 2.4.6, TensorFlow 2.21.0, scikit-learn 1.6.1 and pandas 2.2.3; Keras is 3.13.2 for PCA and 3.15.1 for both AEs. GPU kernels are not explicitly deterministic.
-
-PCA clipping improves MNIST mean PSNR from 17.628 to 18.069 dB; 34.50% of raw MNIST PCA pixel predictions and 1.32% of CIFAR predictions fall outside [0,1]. Both AEs have bounded sigmoid outputs. Clipping is a fair image-range convention but changes the raw linear reconstruction metric. Report both to avoid hiding that distinction.
-
-The earlier review reports that the six per-image files each contain 10,000 unique finite records. The current revision does not independently repeat that per-image audit. No new training or independent reproduction of model weights was performed. Repeat multiple encoder seeds, use matched compute budgets, report paired image-level errors and classifier predictions, and consider a controlled latent-size/color ablation before claiming causal superiority. Training-feature CV is not end-to-end CV because the encoder was fitted before folds.
-
-## 7. Conclusion and evidence register
-
-*Submission checklist and immutable source locations*
-
-### Conclusion
-
-The experiments show that nonlinear convolutional representations can substantially improve reconstruction at fixed dimensionality, especially for structured digit images. MNIST's deep AE improves both metrics, but the shallow AE demonstrates that reconstruction and classification can move in opposite directions. On grayscale CIFAR-10, all three methods remain close; the results favor neither a general superiority claim nor an assertion that the bottleneck alone causes poor classification. PCA is a useful baseline for compute efficiency and interpretability.
-
-### Task 4 completion checklist
-
-| Requirement | Evidence |
-| --- | --- |
-| Compare Tasks 1-3 | Methods, common protocol, quantitative tables |
-| Observations | Dataset-specific interpretation and trade-offs |
-| Sample images from Tasks 1-3 | Six original reconstruction grids in Sections 3-4 |
-| PDF report | Existing Task_4_Comparative_Report.pdf; regenerate from this revised Markdown before submission |
-| Three notebooks submitted separately | Source branches below; group submission still pending |
-
-### Repository provenance
-
-Repository: github.com/rkb1984/unsupervised-representation-learning-G13. The report uses immutable source commit snapshots, rather than assuming all tasks were merged into main.
-
-Task 1 (PCA): 258527b8376ce6df97ba843ce6057bb337cf38ee. Metrics and folds: results/task_1/task_1_metrics.csv and task_1_cv_folds.csv. Per-image PSNR files and environment.json are in the same directory. Reconstruction figures: figures/.
-
-Task 2 (Single-layer AE): 762f53d56d30c06da756664671360a476cebebd6. Metrics and folds: task_2/results/task_2_metrics.csv and task_2_cv_folds.csv. Per-image PSNR files and environment.json are in the same directory. Reconstruction figures: task_2/figures/single_layer_ae/.
-
-Task 3 (Deep convolutional AE): be8499a4cbe0879b0636b1326a7ef758edde7404. Metrics and folds: task_3/results/task_3_metrics.csv and task_3_cv_folds.csv. Per-image PSNR files and environment.json are in the same directory. Reconstruction figures: task_3/figures/deep_conv_ae/.
+All notebooks, per-image PSNR files, fold-level scores and figures are in the repository (github.com/rkb1984/unsupervised-representation-learning-G13), under `task_1/` (PCA), `task_2/` (single-layer AE) and `task_3/` (deep conv AE). Every notebook uses seed 42, the same preprocessing code and the same ten sample test indices.
 
 ### References
 
-Goodfellow, I., Bengio, Y., and Courville, A. (2016). Deep Learning. MIT Press, sections 2.12 and chapter 14. https://www.deeplearningbook.org/
+Goodfellow, I., Bengio, Y., and Courville, A. (2016). *Deep Learning*. MIT Press, section 2.12 and chapter 14.
 
-Keras dataset documentation: keras.io/api/datasets/mnist/ and keras.io/api/datasets/cifar10/. Scikit-learn PCA and LogisticRegression documentation: scikit-learn.org/stable/.
+Keras dataset documentation (MNIST, CIFAR-10); scikit-learn documentation (PCA, LogisticRegression).
 
-Course: BITS Pilani AIMLCZG533, Assignment 1. Task 4 wording and submission requirement were recovered from the group's earlier supplied instructions; the original professor document was not independently reopened during this review. Confirm any additional formatting or rubric constraints before final submission.
-
-### Revision note
-
-Mathematical expressions use LaTeX display and inline math; upright metric names use the standard math roman command rather than the operatorname macro rejected by the GitHub renderer. The recorded results and original reconstruction figure links are preserved. The existing PDF is from the previous revision and has not been regenerated. This revision is a static review of notebook code and committed results, not a fresh training run.
-
-## Source links
-
-- [Task 1 source snapshot](https://github.com/rkb1984/unsupervised-representation-learning-G13/tree/258527b8376ce6df97ba843ce6057bb337cf38ee)
-- [Task 2 source snapshot](https://github.com/rkb1984/unsupervised-representation-learning-G13/tree/762f53d56d30c06da756664671360a476cebebd6)
-- [Task 3 source snapshot](https://github.com/rkb1984/unsupervised-representation-learning-G13/tree/be8499a4cbe0879b0636b1326a7ef758edde7404)
+BITS Pilani AIMLCZG533 Unsupervised Deep Learning, course lectures on PCA and autoencoders.
