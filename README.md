@@ -72,9 +72,31 @@ All experiments use consistent preprocessing, fixed random seeds, identical late
 
 Each notebook is designed to execute independently in Google Colab.
 
+## Repository Layout
+
+| Folder | Contents |
+|---|---|
+| `task_1/` | PCA notebook, metrics, per-image PSNR, eigenvalues, figures |
+| `task_2/` | Single-layer autoencoder notebook, metrics, figures, activation check |
+| `task_3/` | Deep convolutional autoencoder notebook, metrics, training history, figures |
+| `task_4/` | Comparative report (Markdown source and PDF) |
+
+Each task folder has `notebooks/`, `results/` and `figures/`. The submission is the three notebooks in `task_*/notebooks/` plus `task_4/Task_4_Comparative_Report.pdf`.
+
 ## Results
 
-Experimental results will be updated after completing model training and evaluation.
+Latent dimension 28 for every method. PSNR is the mean of per-image PSNR over all 10,000 test images. Test CV is 5-fold stratified cross-validation of logistic regression on the encoded test set. Held-out accuracy trains the classifier on the 50,000 encoded training images.
+
+| Dataset | Method | Mean PSNR (dB) | Test CV accuracy | Held-out accuracy |
+|---|---|---:|---:|---:|
+| MNIST | PCA | 18.07 | 89.38% | 89.42% |
+| MNIST | Single-layer AE | 20.21 | 88.89% | 89.41% |
+| MNIST | Deep conv AE | 26.57 | 90.85% | 91.13% |
+| CIFAR-10 | PCA | 21.80 | 29.02% | 29.74% |
+| CIFAR-10 | Single-layer AE | 21.55 | 28.90% | 29.77% |
+| CIFAR-10 | Deep conv AE | 22.47 | 29.89% | 30.36% |
+
+See `task_4/` for the full comparison.
 
 ## Contributions
 
@@ -86,4 +108,4 @@ This project is developed as part of the Unsupervised Deep Learning course (AIML
 
 ## Project Status
 
-Under development. Experimental results are not yet available.
+Tasks 1-4 complete. All notebooks are executed with outputs.

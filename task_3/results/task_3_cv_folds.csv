@@ -1,0 +1,11 @@
+dataset,model,fold,train_cv_accuracy,test_cv_accuracy
+MNIST,ConvAE-deep,1,0.9042,0.9135
+MNIST,ConvAE-deep,2,0.9065,0.907
+MNIST,ConvAE-deep,3,0.9048,0.902
+MNIST,ConvAE-deep,4,0.9057,0.907
+MNIST,ConvAE-deep,5,0.9032,0.913
+CIFAR-10,ConvAE-deep,1,0.3032,0.3115
+CIFAR-10,ConvAE-deep,2,0.3045,0.2925
+CIFAR-10,ConvAE-deep,3,0.2998,0.3035
+CIFAR-10,ConvAE-deep,4,0.2983,0.298
+CIFAR-10,ConvAE-deep,5,0.3002,0.289
