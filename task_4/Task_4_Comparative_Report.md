@@ -94,7 +94,7 @@ Six 3 x 3 encoder convolutions (32,32,64,64,128,128 channels), batch normalizati
 
 $$
 a_{i,j,k}=b_k+\sum_{u,v,c}K_{u,v,c,k}\,X_{si+u-p,sj+v-p,c},
-\qquad h_{i,j,k}=\operatorname{ReLU}(\operatorname{BN}(a_{i,j,k})).
+\qquad h_{i,j,k}=\mathrm{ReLU}(\mathrm{BN}(a_{i,j,k})).
 $$
 
 Here $s$ is stride, $p$ denotes padding offset, and convolutional biases are omitted in the batch-normalized blocks in the actual implementation. The encoder and decoder satisfy
@@ -134,23 +134,23 @@ PCA fits on all 50,000 training images. Each AE optimizes on 45,000 and uses 5,0
 For each test image $i$, the mean squared error and peak signal-to-noise ratio are
 
 $$
-\operatorname{MSE}_i=\frac{1}{784}\sum_{j=1}^{784}(x_{ij}-\hat{x}_{ij})^2,
+\mathrm{MSE}_i=\frac{1}{784}\sum_{j=1}^{784}(x_{ij}-\hat{x}_{ij})^2,
 $$
 
 $$
-\operatorname{PSNR}_i=10\log_{10}\left(\frac{1}{\operatorname{MSE}_i}\right),
+\mathrm{PSNR}_i=10\log_{10}\left(\frac{1}{\mathrm{MSE}_i}\right),
 $$
 
 since peak intensity is 1. The requested mean is
 
 $$
-\overline{\operatorname{PSNR}}=\frac{1}{10{,}000}\sum_{i=1}^{10{,}000}\operatorname{PSNR}_i.
+\overline{\mathrm{PSNR}}=\frac{1}{10{,}000}\sum_{i=1}^{10{,}000}\mathrm{PSNR}_i.
 $$
 
 This is not the PSNR of pooled MSE:
 
 $$
-\operatorname{MSE}_{\mathrm{pooled}}=\frac{1}{10{,}000}\sum_{i=1}^{10{,}000}\operatorname{MSE}_i.
+\mathrm{MSE}_{\mathrm{pooled}}=\frac{1}{10{,}000}\sum_{i=1}^{10{,}000}\mathrm{MSE}_i.
 $$
 
 Higher PSNR means lower geometric-mean pixel error. All six runs have zero exact (infinite-PSNR) reconstructions.
@@ -159,11 +159,11 @@ A fixed multinomial logistic regression probe uses StandardScaler inside each fo
 
 $$
 \tilde z_j=\frac{z_j-m_j}{s_j},\qquad
-p(y=k\mid \tilde z)=\frac{\exp(w_k^\top\tilde z+b_k)}{\sum_{\ell=1}^{10}\exp(w_\ell^\top\tilde z+b_\ell)},
+p(y=k\mid \tilde z)=\frac{\exp(w_k^\top\tilde z+b_k)}{\sum_{\ell=0}^{9}\exp(w_\ell^\top\tilde z+b_\ell)},
 $$
 
 $$
-\hat{y}=\operatorname*{arg\,max}_{k\in\{1,\ldots,10\}}p(y=k\mid\tilde z).
+\hat{y}={\mathrm{arg}\,\max}_{k\in\{0,\ldots,9\}}p(y=k\mid\tilde z).
 $$
 
 The scaler mean $m_j$ and standard deviation $s_j$ are estimated only on the classifier fitting subset (constant features use unit scale). For fold $f$, accuracy is $A_f=n_{\mathrm{correct},f}/n_f$. The reported mean and population standard deviation are
@@ -321,7 +321,7 @@ Course: BITS Pilani AIMLCZG533, Assignment 1. Task 4 wording and submission requ
 
 ### Revision note
 
-Mathematical expressions have been converted to GitHub-compatible LaTeX display and inline math. The recorded results and original reconstruction figure links are preserved. The existing PDF is from the previous revision and has not been regenerated. This revision is a static review of notebook code and committed results, not a fresh training run.
+Mathematical expressions use LaTeX display and inline math; upright metric names use the standard math roman command rather than the operatorname macro rejected by the GitHub renderer. The recorded results and original reconstruction figure links are preserved. The existing PDF is from the previous revision and has not been regenerated. This revision is a static review of notebook code and committed results, not a fresh training run.
 
 ## Source links
 
