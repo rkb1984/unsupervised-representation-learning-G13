@@ -48,27 +48,30 @@ Unlike Task 2 the bottleneck activation is linear, not sigmoid. A sigmoid satura
 | Early stopping | patience 20, restore best weights |
 | Reduce LR on plateau | factor 0.5, patience 8, floor 1e-5 |
 | Validation split | 10% of the training images, seed 42 |
+| Training augmentation | random horizontal flip, CIFAR-10 only |
 
 MSE rather than binary cross-entropy because PSNR is computed from MSE, so the thing being optimised and the thing being reported agree.
 
 Early stopping and the learning rate schedule both watch the validation split, which is carved out of the training images. The test set is used once, at the end, for the final numbers.
 
+**Why flips on CIFAR-10.** The first run without augmentation overfitted on CIFAR-10. Validation MSE bottomed out at epoch 21 (0.00741) and then climbed, while training MSE kept falling to 0.0060. Mirroring training images left-to-right at random gives the network more varied natural images. With flips, validation MSE settles at 0.00685 and stays there, close to training MSE. MNIST gets no flips (a mirrored digit is not a digit) and did not overfit. The decision was made on validation loss only.
+
 ## Results
 
-Run on a Colab T4.
+The committed outputs are from a CPU re-run of the notebook (TensorFlow 2.21, about 4.5 hours). The first version was run on a Colab T4.
 
 | | MNIST | CIFAR-10 |
 |---|---:|---:|
-| Average per-image PSNR (dB) | 25.95 | 22.09 |
-| Test CV accuracy (5-fold) | 90.99% | 29.18% |
-| Test CV standard deviation | 0.73 pp | 0.86 pp |
-| Held-out test accuracy | 90.88% | 29.86% |
-| Training-feature CV accuracy | 90.48% | 29.75% |
-| Best validation MSE | 0.00332 | 0.00741 |
-| Epochs trained | 74 | 41 |
-| Training time (s) | 686 | 356 |
+| Average per-image PSNR (dB) | 26.57 | 22.47 |
+| Test CV accuracy (5-fold) | 90.85% | 29.89% |
+| Test CV standard deviation | 0.43 pp | 0.80 pp |
+| Held-out test accuracy | 91.13% | 30.36% |
+| Best validation MSE | 0.00289 | 0.00685 |
+| Epochs trained (best epoch) | 96 (76) | 67 (47) |
 
-Early stopping fired at 74 and 41 epochs, so the 150 cap never came into play. Task 2 by comparison used all 400 of its epochs and was still creeping downwards.
+Early stopping ended both runs well before the 150-epoch cap.
+
+The first version (no flips, Colab GPU) gave 25.95 dB / 90.99% on MNIST and 22.09 dB / 29.18% on CIFAR-10. On CIFAR-10 the gain comes from fixing the overfitting. On MNIST the setup is unchanged, so the +0.6 dB is run-to-run variation (different hardware and shuffling order). Treat differences of that size as noise.
 
 ### Against Tasks 1 and 2
 
@@ -76,22 +79,15 @@ Early stopping fired at 74 and 41 epochs, so the 150 cap never came into play. T
 |---|---|---:|---:|---:|
 | MNIST | PCA | 18.07 | 89.38% | 89.42% |
 | MNIST | Single-layer AE | 20.21 | 88.89% | 89.41% |
-| MNIST | Deep conv AE | 25.95 | 90.99% | 90.88% |
+| MNIST | Deep conv AE | 26.57 | 90.85% | 91.13% |
 | CIFAR-10 | PCA | 21.80 | 29.02% | 29.74% |
 | CIFAR-10 | Single-layer AE | 21.55 | 28.90% | 29.77% |
-| CIFAR-10 | Deep conv AE | 22.09 | 29.18% | 29.86% |
-
-### Five folds on the encoded test data
-
-| Dataset | Fold 1 | Fold 2 | Fold 3 | Fold 4 | Fold 5 | Mean |
-|---|---:|---:|---:|---:|---:|---:|
-| MNIST | 92.05% | 91.05% | 89.90% | 90.55% | 91.40% | 90.99% |
-| CIFAR-10 | 30.25% | 27.95% | 30.00% | 29.15% | 28.55% | 29.18% |
+| CIFAR-10 | Deep conv AE | 22.47 | 29.89% | 30.36% |
 
 ## What stands out
 
-On MNIST the reconstruction is much better: 7.9 dB above PCA and 5.7 dB above the single-layer autoencoder, which is roughly an eightfold drop in pixel error. The figures show it plainly, since the Task 2 digits come back blurred and these come back sharp. Accuracy only moves 1.6 points though. So most of what the extra depth buys is fidelity, not class separation, which is the same point the Task 1 README makes about explained variance and accuracy not tracking each other.
+On MNIST the reconstruction is much better: 8.5 dB above PCA and 6.4 dB above the single-layer autoencoder, roughly a sevenfold drop in per-image error. Accuracy moves only about 1.5 points, though. Most of what the extra depth buys is pixel fidelity, not class separation.
 
-CIFAR-10 hardly moves at all, 0.29 dB and 0.16 points over PCA. Looking at the reconstructions, the model gets the rough silhouette (a car-ish blob, a hull against a horizon) and loses every texture. With PCA, a one-layer autoencoder and a 950k-parameter conv net all landing within half a point of 29%, the thing holding CIFAR-10 back looks like the 28-dimensional bottleneck itself and not the encoder. Dropping colour first probably does not help either.
+On CIFAR-10 the conv AE is ahead of PCA by 0.67 dB and about 0.6-0.9 points of accuracy. That is a real but small gap. All three methods stay near 30% accuracy, so the main limit is how little class information survives in 28 numbers that are trained only to reproduce grayscale pixels, not the encoder. Fixing the overfitting widened the gap over PCA from 0.29 dB to 0.67 dB, but it did not change that picture.
 
-Worth keeping in mind that this is one seed, so the small CIFAR-10 gaps are not worth much.
+This is one seed per configuration, so gaps below about 0.5 dB or 1 point should not be over-read.
